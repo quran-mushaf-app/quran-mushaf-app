@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { Link, TextLink } from '@instinct/files';
 import { ar, ayahText, surahOf, verifyData } from '../lib/quran';
 import { useSettings } from '../lib/store';
+import { ReciterSheet } from '../components/ReciterPicker';
+import { reciterById } from '../lib/reciters';
 import { FontSizeControl } from '../components/FontSizeControl';
 
 const SKIN_OPTIONS: { id: 'ios' | 'classic' | 'paper'; label: string; hint: string }[] = [
@@ -11,7 +13,8 @@ const SKIN_OPTIONS: { id: 'ios' | 'classic' | 'paper'; label: string; hint: stri
 ];
 
 export function MorePage() {
-    const { bookmarks, storageNote, storageReady, skin, setSkin } = useSettings();
+    const { bookmarks, storageNote, storageReady, skin, setSkin, reciterId } = useSettings();
+    const [reciterOpen, setReciterOpen] = React.useState(false);
     const integrity = useMemo(() => verifyData(), []);
 
     return (
@@ -39,6 +42,19 @@ export function MorePage() {
                 <p className="quran-muted">
                     {SKIN_OPTIONS.find((option) => option.id === skin)?.hint}، ويُحفظ على هذا الجهاز.
                 </p>
+            </div>
+
+            <div className="quran-section">
+                <h2 className="quran-h2">القارئ</h2>
+                <button type="button" className="quran-row q-reciter-row" onClick={() => setReciterOpen(true)}>
+                    <span className="quran-row-body">
+                        <span className="quran-row-name">الشيخ</span>
+                        <span className="quran-row-meta">{reciterById(reciterId).name}</span>
+                    </span>
+                    <span className="quran-row-go" aria-hidden="true">‹</span>
+                </button>
+                <p className="quran-muted">يُحفظ على هذا الجهاز، ويُستخدم في التلاوة.</p>
+                <ReciterSheet open={reciterOpen} onClose={() => setReciterOpen(false)} />
             </div>
 
             <div className="quran-section">

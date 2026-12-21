@@ -28,9 +28,20 @@ export function loadPageFont(page: number): Promise<string> {
     if (existing) return existing;
     const job = (async () => {
         const buffer = await fetchPageFont(page);
-        const face = new FontFace(family, buffer);
-        await face.load();
-        document.fonts.add(face);
+        // Inject an @font-face rule from a blob URL: it applies reliably on iOS Safari,
+        // where a FontFace added with document.fonts.add() can be ignored after first paint.
+        const blob = new Blob([buffer], { type: 'font/woff2' });
+        const url = URL.createObjectURL(blob);
+        fontUrlsAlive.push(url);
+        const id = `qcf-face-${page}`;
+        if (!document.getElementById(id)) {
+            const style = document.createElement('style');
+            style.id = id;
+            style.textContent = `@font-face{font-family:'${family}';src:url('${url}') format('woff2');font-display:block;}`;
+            document.head.appendChild(style);
+        }
+        await document.fonts.load(`1em '${family}'`);
+        if (!document.fonts.check(`1em '${family}'`)) throw new Error(`font not applied ${page}`);
         return family;
     })().catch((error) => {
         fontCache.delete(page);
@@ -39,6 +50,8 @@ export function loadPageFont(page: number): Promise<string> {
     fontCache.set(page, job);
     return job;
 }
+
+const fontUrlsAlive: string[] = [];
 
 const baseUrl = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 

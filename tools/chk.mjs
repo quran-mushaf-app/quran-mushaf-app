@@ -1,0 +1,12 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] });
+const p = await b.newPage();
+const errs = [];
+p.on('pageerror', e => errs.push(String(e).slice(0,200)));
+p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0,200)); });
+await p.setViewport({ width: 390, height: 844 });
+await p.goto('http://localhost:8096/quran-mushaf-app/#/mushaf/129', { waitUntil: 'networkidle2', timeout: 60000 });
+await new Promise(r => setTimeout(r, 4000));
+const info = await p.evaluate(() => ({ bar: !!document.querySelector('.q-reciter-bar'), foot: !!document.querySelector('.q-page-foot'), body: document.body.innerText.slice(0,120).replace(/\n/g,' | ') }));
+console.log(JSON.stringify({ info, errs: errs.slice(0,4) }, null, 1));
+await b.close();

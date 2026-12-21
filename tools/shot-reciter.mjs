@@ -1,0 +1,26 @@
+import puppeteer from 'puppeteer-core';
+const base = process.argv[2];
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] });
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await p.goto(`${base}#/mushaf/129`, { waitUntil: 'networkidle2', timeout: 60000 });
+await new Promise(r => setTimeout(r, 5000));
+const bar = await p.evaluate(() => document.querySelector('.q-reciter-bar')?.innerText.replace(/\n/g,' | '));
+await p.screenshot({ path: '/downloads/snapshots/qcf3/reciter-bar.png' });
+await p.evaluate(() => document.querySelector('.q-reciter-bar')?.click());
+await new Promise(r => setTimeout(r, 1200));
+const sheet = await p.evaluate(() => ({ open: !!document.querySelector('.q-sheet'), title: document.querySelector('.q-sheet-title')?.innerText, chips: document.querySelectorAll('.q-sheet .quran-chip').length }));
+await p.screenshot({ path: '/downloads/snapshots/qcf3/reciter-sheet.png' });
+// choose another reciter, confirm it sticks
+await p.evaluate(() => document.querySelectorAll('.q-sheet .quran-chip')[2]?.click());
+await new Promise(r => setTimeout(r, 1000));
+const after = await p.evaluate(() => document.querySelector('.q-reciter-name')?.innerText);
+await p.reload({ waitUntil: 'networkidle2' });
+await new Promise(r => setTimeout(r, 4000));
+const persisted = await p.evaluate(() => document.querySelector('.q-reciter-name')?.innerText);
+await p.goto(`${base}#/more`, { waitUntil: 'networkidle2' });
+await new Promise(r => setTimeout(r, 2500));
+const more = await p.evaluate(() => document.querySelector('.q-reciter-row')?.innerText.replace(/\n/g,' | '));
+await p.screenshot({ path: '/downloads/snapshots/qcf3/more-reciter.png' });
+console.log(JSON.stringify({ bar, sheet, after, persisted, more }, null, 1));
+await b.close();

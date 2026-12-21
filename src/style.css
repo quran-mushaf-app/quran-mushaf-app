@@ -1877,3 +1877,44 @@ main.file-card:has(.q-mushaf) {
     vertical-align: middle;
     cursor: pointer;
 }
+
+.q-reciter-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 10px 0;
+    padding: 7px 12px;
+    border: 1px solid var(--q-line);
+    border-radius: 12px;
+    background: var(--q-raised);
+    color: var(--q-ink);
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.q-reciter-bar svg {
+    color: var(--q-gold);
+    flex: 0 0 auto;
+}
+
+.q-reciter-label {
+    color: var(--q-ink2);
+}
+
+.q-reciter-name {
+    flex: 1;
+    text-align: start;
+    color: var(--q-gold);
+    font-weight: 600;
+}
+
+.q-reciter-chev {
+    color: var(--q-ink2);
+    font-size: 15px;
+}
+
+.q-reciter-row .quran-row-meta {
+    color: var(--q-gold);
+    font-weight: 600;
+}

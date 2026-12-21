@@ -1,0 +1,21 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] });
+const p = await b.newPage();
+const errs = [];
+p.on('pageerror', e => errs.push(String(e).slice(0, 160)));
+await p.setViewport({ width: 390, height: 844 });
+await p.goto('http://localhost:8096/quran-mushaf-app/#/mushaf/129', { waitUntil: 'networkidle2', timeout: 60000 });
+await new Promise(r => setTimeout(r, 4000));
+const before = await p.evaluate(() => localStorage.getItem('quran.reciter.v2'));
+await p.evaluate(() => document.querySelector('.q-reciter-bar').click());
+await new Promise(r => setTimeout(r, 800));
+const res = await p.evaluate(() => {
+  const chips = Array.from(document.querySelectorAll('.q-sheet .quran-chip'));
+  const t = chips.find(c => c.innerText.includes('الحصري') && !c.innerText.includes('المعل'));
+  t.click();
+  return { clicked: t.innerText, on: t.className };
+});
+await new Promise(r => setTimeout(r, 1500));
+const state = await p.evaluate(() => ({ stored: localStorage.getItem('quran.reciter.v2'), bar: document.querySelector('.q-reciter-name')?.innerText, sheetOpen: !!document.querySelector('.q-sheet') }));
+console.log(JSON.stringify({ before, res, state, errs }, null, 1));
+await b.close();

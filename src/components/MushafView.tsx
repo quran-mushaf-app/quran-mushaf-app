@@ -4,6 +4,8 @@ import surahNames from '../data/suranames.json';
 import { PAGES, parseKey, PAGE_COUNT } from '../lib/pages';
 import { loadPage, loadPageFont, pageFontFamily, prefetchPage, prefetchPageFont, type QcfPage, type QcfWord } from '../lib/qcf';
 import { AyahSheet } from './AyahSheet';
+import { ReciterSheet } from './ReciterPicker';
+import { reciterById } from '../lib/reciters';
 import { useSettings } from '../lib/store';
 import { getState as getPlayerState, playFrom, subscribe as subscribePlayer, toggle as togglePlayer } from '../lib/player';
 
@@ -86,7 +88,7 @@ function UthmaniFallback({
 
 export function MushafView({ page, onPage }: { page: number; onPage: (page: number) => void }) {
     const [sheet, setSheet] = useState<{ s: number; a: number; tab: 'actions' | 'words' | 'tafsir' } | null>(null);
-    const { fontStep, setFontStep, saveResume } = useSettings();
+    const { fontStep, setFontStep, saveResume, reciterId } = useSettings();
     const player = useSyncExternalStore(subscribePlayer, getPlayerState, getPlayerState);
     const playingKey = player.surah && player.ayah ? `${player.surah}:${player.ayah}` : '';
     const data = PAGES[String(page)];
@@ -95,6 +97,7 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
     const [fontError, setFontError] = useState(false);
     const [retry, setRetry] = useState(0);
     const [pageData, setPageData] = useState<QcfPage | null>(null);
+    const [reciterOpen, setReciterOpen] = useState(false);
 
     const rows = useMemo<Row[]>(() => {
         if (!pageData) return [];
@@ -277,7 +280,7 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
                         <span className="q-loading-text">جارٍ تحضير الصفحة…</span>
                     </div>
                 ) : (
-                <div className="q-lines is-qcf" ref={linesRef} style={{ fontFamily: `'${pageFontFamily(page)}', 'QuranHafs', serif` }}>
+                <div key={`lines-${page}-${ready}`} className="q-lines is-qcf" ref={linesRef} style={{ fontFamily: `'${pageFontFamily(page)}', 'QuranHafs', serif` }}>
                     {rows.map((row, rowIndex) => {
                         if (row.kind === 'band') {
                             return (
@@ -337,6 +340,18 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
                     </button>
                 </div>
             ) : null}
+
+            <button type="button" className="q-reciter-bar" onClick={() => setReciterOpen(true)} aria-label="اختيار القارئ">
+                <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z" fill="none" stroke="currentColor" strokeWidth="1.7" />
+                    <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                </svg>
+                <span className="q-reciter-label">القارئ</span>
+                <span className="q-reciter-name">{reciterById(reciterId).name}</span>
+                <span className="q-reciter-chev" aria-hidden="true">‹</span>
+            </button>
+
+            <ReciterSheet open={reciterOpen} onClose={() => setReciterOpen(false)} />
 
             <div className="q-page-foot">
                 <input
