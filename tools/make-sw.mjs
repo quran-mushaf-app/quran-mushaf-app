@@ -17,6 +17,7 @@ async function walk(dir, prefix = '') {
     for (const entry of entries) {
         const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
         if (entry.isDirectory()) {
+            if (entry.name === '.git' || entry.name === 'node_modules') continue;
             files.push(...(await walk(path.join(dir, entry.name), rel)));
         } else if (!skip.has(rel) && !skipExt.has(path.extname(entry.name)) && !rel.startsWith('fonts/qcf/')) {
             files.push(rel);

@@ -99,6 +99,7 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
     const rows = useMemo<Row[]>(() => {
         if (!pageData) return [];
         const out: Row[] = [];
+        const banded = new Set<number>();
         Object.keys(pageData)
             .sort((a, b) => Number(a) - Number(b))
             .forEach((line) => {
@@ -106,7 +107,8 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
                 const first = words[0];
                 if (first && !first.e) {
                     const { s, a } = parseKey(first.k);
-                    if (a === 1 && s !== 1) {
+                    if (a === 1 && s !== 1 && !banded.has(s)) {
+                        banded.add(s);
                         const named = (surahNames as Record<string, string>)[String(s)];
                         out.push({ kind: 'band', text: named || `سورة ${SURAHS[s - 1]?.name || ''}` });
                         if (s !== 9) out.push({ kind: 'basmala' });
