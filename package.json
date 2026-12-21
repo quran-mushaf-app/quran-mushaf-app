@@ -1,0 +1,22 @@
+{
+  "name": "quran-pwa",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "sync": "node tools/sync.mjs",
+    "icons": "node tools/icons.mjs",
+    "build": "node tools/sync.mjs && vite build && node tools/make-sw.mjs",
+    "serve": "node tools/serve.mjs"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11",
+    "puppeteer-core": "^23.0.0"
+  }
+}
