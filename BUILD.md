@@ -52,7 +52,25 @@ JAVA_HOME=<jdk17> ANDROID_HOME=<sdk> gradle assembleRelease
 - يُحفظ في مخزن دائم خارج المستودع، وكلمة سره محفوظة في الـvault باسم `Quran APK keystore (JKS)`.
 - ملف `keystore.properties` (كلمة السر) لا يُرفع ولا يُشارك.
 - أي تحديث مستقبلي لازم يُوقّع بنفس المفتاح وإلا لن يُثبَّت فوق النسخة الحالية.
-- بصمة الشهادة (SHA-256): `d37197a5ae1448d210348873187e0e9a0e33d5d8894759a53fd013a6f2ed3c0b`
+- Alias: `quran` · نوع المفتاح: RSA 2048 · صلاحية الشهادة: 21 ديسمبر 2026 → 8 مايو 2054 · التوقيع: SHA256withRSA.
+- بصمة الشهادة (SHA-256): `D3:71:97:A5:AE:14:48:D2:10:34:88:73:18:7E:0E:9A:0E:33:D5:D8:89:47:59:A5:3F:D0:13:A6:F2:ED:3C:0B`
+- بصمة SHA-1: `7D:6D:51:1D:28:E4:D0:C5:7E:46:39:90:B8:23:E0:7D:6A:6B:FF:20`
+
+### نسخ احتياطية للمفتاح
+
+1. نسخة على Google Drive الخاص بصاحب التطبيق (haabohany@gmail.com)، ملف غير مشارَك:
+   `quran-release.jks` — معرّف الملف `1L4ZeAt5y-5GYwLN-GJ5mBwXX_s167pPp`.
+2. كلمة السر محفوظة في الـvault باسم `Quran APK keystore (JKS)`.
+3. عند الاسترجاع: نزّل `quran-release.jks`، ضعه بجانب `app/build.gradle`، وأنشئ `keystore.properties` بالكلمات:
+
+```properties
+storeFile=quran-release.jks
+storePassword=<كلمة السر من الـvault>
+keyAlias=quran
+keyPassword=<نفس كلمة السر>
+```
+
+ثم `gradle assembleRelease`. تأكّد أن بصمة الشهادة الناتجة تطابق البصمة أعلاه قبل النشر.
 
 ## سجل الإصدارات
 
