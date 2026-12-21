@@ -34,6 +34,56 @@ function BandOrnament({ flip }: { flip?: boolean }) {
     );
 }
 
+function UthmaniFallback({
+    start,
+    end,
+    onOpen,
+}: {
+    start: { s: number; a: number };
+    end: { s: number; a: number };
+    onOpen: (key: string, tab: 'actions' | 'words') => void;
+}) {
+    const blocks: React.ReactNode[] = [];
+    for (let s = start.s; s <= end.s; s += 1) {
+        const surah = surahOf(s);
+        if (!surah) continue;
+        const from = s === start.s ? start.a : 1;
+        const to = s === end.s ? end.a : surah.count;
+        if (s !== start.s || start.a === 1) {
+            const named = (surahNames as Record<string, string>)[String(s)];
+            blocks.push(
+                <div className="q-line is-band-row" key={`ub${s}`}>
+                    <span className="q-surah-band">
+                        <BandOrnament />
+                        <span className="q-band-name">{named || `سورة ${surah.name}`}</span>
+                        <BandOrnament flip />
+                    </span>
+                </div>,
+            );
+            if (s !== 9 && s !== 1) {
+                blocks.push(
+                    <div className="q-line is-basmala-row" key={`um${s}`}>
+                        <span className="q-basmala-line">{SURAHS[0].ayahs[0]}</span>
+                    </div>,
+                );
+            }
+        }
+        for (let a = from; a <= to; a += 1) {
+            const text = surah.ayahs[a - 1] || '';
+            if (!text) continue;
+            blocks.push(
+                <p className="q-uthmani-ayah" key={`ua${s}:${a}`}>
+                    <span>{text}</span>{' '}
+                    <button type="button" className="q-uthmani-num" onClick={() => onOpen(`${s}:${a}`, 'actions')} aria-label={`الآية ${s}:${a}`}>
+                        {ar(a)}
+                    </button>
+                </p>,
+            );
+        }
+    }
+    return <div className="q-lines is-uthmani">{blocks}</div>;
+}
+
 export function MushafView({ page, onPage }: { page: number; onPage: (page: number) => void }) {
     const [sheet, setSheet] = useState<{ s: number; a: number; tab: 'actions' | 'words' | 'tafsir' } | null>(null);
     const { fontStep, setFontStep, saveResume } = useSettings();
@@ -217,6 +267,14 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
                     turn(dx > 0 ? -1 : 1);
                 }}
             >
+                {fontError ? (
+                    <UthmaniFallback start={start} end={end} onOpen={open} />
+                ) : !pageData || !ready ? (
+                    <div className="q-lines is-loading" aria-busy="true">
+                        <span className="q-spinner" aria-hidden="true" />
+                        <span className="q-loading-text">جارٍ تحضير الصفحة…</span>
+                    </div>
+                ) : (
                 <div className="q-lines is-qcf" ref={linesRef} style={{ fontFamily: `'${pageFontFamily(page)}', 'QuranHafs', serif` }}>
                     {rows.map((row, rowIndex) => {
                         if (row.kind === 'band') {
@@ -266,11 +324,12 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
                         );
                     })}
                 </div>
+                )}
             </div>
 
             {fontError ? (
                 <div className="q-font-error">
-                    <span>تعذّر تحميل خط الصفحة. تأكد من الاتصال بالإنترنت.</span>
+                    <span>خط صفحة المصحف مش متحمّل، فبيتعرض النص العثماني بالخط البديل.</span>
                     <button type="button" className="q-font-retry" onClick={() => setRetry((value) => value + 1)}>
                         إعادة المحاولة
                     </button>

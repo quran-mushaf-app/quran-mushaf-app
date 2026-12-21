@@ -18,7 +18,7 @@ async function walk(dir, prefix = '') {
         const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
         if (entry.isDirectory()) {
             files.push(...(await walk(path.join(dir, entry.name), rel)));
-        } else if (!skip.has(rel) && !skipExt.has(path.extname(entry.name))) {
+        } else if (!skip.has(rel) && !skipExt.has(path.extname(entry.name)) && !rel.startsWith('fonts/qcf/')) {
             files.push(rel);
         }
     }
