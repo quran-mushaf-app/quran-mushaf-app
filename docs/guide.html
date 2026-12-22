@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>دليل تطبيق القرآن الكريم</title>
+<style>
+@font-face { font-family: 'Plex'; src: url('file:///downloads/quran-pwa/public/fonts/plex-ar-400.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Plex'; src: url('file:///downloads/quran-pwa/public/fonts/plex-ar-600.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'AmiriQ'; src: url('file:///downloads/quran-pwa/public/fonts/amiri-quran.woff2') format('woff2'); }
+* { box-sizing: border-box; }
+body { font-family: 'Plex', sans-serif; font-size: 11.5pt; line-height: 1.85; color: #1b1b1f; margin: 0; }
+h1 { font-size: 26pt; margin: 0 0 6px; }
+h2 { font-size: 15pt; margin: 22px 0 8px; color: #0f3d5c; border-bottom: 2px solid #d7b866; padding-bottom: 4px; }
+h3 { font-size: 12.5pt; margin: 14px 0 4px; color: #24455e; }
+p, li { margin: 0 0 6px; }
+ul, ol { padding-inline-start: 20px; margin: 4px 0 10px; }
+code, pre { font-family: 'Courier New', monospace; direction: ltr; text-align: left; background: #f4f4f6; border-radius: 4px; }
+code { padding: 1px 4px; font-size: 10pt; }
+pre { padding: 8px 10px; font-size: 9.5pt; overflow-wrap: anywhere; white-space: pre-wrap; border: 1px solid #e2e2e8; }
+.cover { text-align: center; padding: 90px 20px 40px; }
+.cover .sub { color: #555; font-size: 13pt; }
+.cover .rule { width: 120px; height: 3px; background: #d7b866; margin: 18px auto; }
+.page { page-break-after: always; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 10.5pt; }
+th, td { border: 1px solid #dcdce4; padding: 5px 8px; text-align: right; }
+th { background: #f2f4f8; }
+.note { background: #fff8e6; border-inline-start: 4px solid #d7b866; padding: 8px 12px; margin: 10px 0; }
+.warn { background: #fdeceb; border-inline-start: 4px solid #c0392b; padding: 8px 12px; margin: 10px 0; }
+.ayah { font-family: 'AmiriQ', serif; font-size: 15pt; text-align: center; margin: 10px 0; }
+.small { color: #666; font-size: 10pt; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>تطبيق القرآن الكريم كاملًا</h1>
+  <div class="rule"></div>
+  <div class="sub">دليل التسليم: كيف تبني التطبيق وتنشره وتكمّل عليه من غير صاحبه</div>
+  <div class="sub small" style="margin-top:24px">الإصدار 1.5.0 · ديسمبر 2026</div>
+</div>
+
+<h2>١) نظرة عامة</h2>
+<p>تطبيق مصحف كامل بواجهة عربية من اليمين لليسار، يعمل كصفحة ويب قابلة للتثبيت (PWA) وكتطبيق أندرويد (APK).</p>
+<ul>
+  <li>المصحف كله: ٦٠٤ صفحة بخط صفحات المصحف (QCF v2)، كل صفحة بخطها وتقسيم سطورها الأصلي.</li>
+  <li>تلاوة لكل آية بثمانية قراء، مع تتبّع الآية أثناء التشغيل وشاشة استماع كاملة.</li>
+  <li>تفسير الميسر والوجيز والإعراب، ومعاني الكلمات من جذورها، وأذكار بعدّاد.</li>
+  <li>بحث في النص، إشارات (مفضلة)، وحفظ آخر موضع قراءة.</li>
+  <li>يعمل بلا إنترنت بعد التحميل الكامل (٦٠٤ خط + بيانات الصفحات).</li>
+</ul>
+<p class="small">عدد الآيات في البيانات: ٦٢٣٦ آية، و٧٧٤٢٩ كلمة، متحقَّق منها آية بآية.</p>
+
+<h2>٢) بنية المشروع</h2>
+<pre>quran-app/
+├── app/                      نسخة الويب (Vite + React)
+│   ├── src/
+│   │   ├── main.tsx          نقطة البداية
+│   │   ├── App.tsx           المسارات والهيكل
+│   │   ├── components/       المصحف، لوحة الكلمة، المشغّل، شاشة الاستماع، اختيار القارئ
+│   │   ├── pages/            الفهرس، السورة، الأذكار، البحث، المزيد
+│   │   ├── lib/              المنطق: quran.ts، qcf.ts، pages.ts، player.ts، store.tsx، preload.ts
+│   │   └── data/             بيانات المصحف والتخطيط (JSON)
+│   ├── public/               الخطوط الأساسية
+│   ├── assets-public/        manifest + الأيقونات
+│   ├── shim/                 طبقة توافق للمتصفح العادي
+│   ├── tools/                سكربتات: توليد بيانات الصفحات، التحقق، توليد sw.js، تنزيل الخطوط
+│   ├── index.html            وسوم PWA وiOS
+│   ├── vite.config.ts        إعدادات البناء (BASE_PATH)
+│   └── README.md, BUILD.md, LICENSE
+└── android/                  مشروع أندرويد (WebView)
+    └── app/src/main/
+        ├── java/app/quranmushaf/MainActivity.java
+        ├── AndroidManifest.xml
+        ├── res/               الأيقونات والاسم
+        └── assets/www/        يُنسخ هنا ناتج بناء الويب قبل بناء الـAPK</pre>
+
+<h2>٣) تشغيل نسخة الويب محليًا</h2>
+<pre>cd app
+npm install
+npm run build      # ينتج dist/ ويولّد sw.js
+npm run serve      # http://localhost:8099/quran/</pre>
+<p>مسار النشر يُضبط بمتغيّر <code>BASE_PATH</code>: لمستودع باسم <code>quran-mushaf-app</code> استخدم <code>BASE_PATH=/quran-mushaf-app/</code>، ولنطاق خاص استخدم <code>/</code>.</p>
+
+<h2>٤) النشر على GitHub Pages</h2>
+<ol>
+  <li>ارفع المصدر على الفرع <code>main</code> في مستودع عام.</li>
+  <li>ابنِ بـ <code>BASE_PATH=/&lt;اسم-المستودع&gt;/ npm run build</code>.</li>
+  <li>ارفع محتوى <code>dist/</code> على فرع <code>gh-pages</code> (وأضف ملف <code>.nojekyll</code>).</li>
+  <li>من إعدادات المستودع ← Pages: المصدر = الفرع <code>gh-pages</code> والمجلد <code>/</code>.</li>
+  <li>الرابط: <code>https://&lt;اسم-المستخدم&gt;.github.io/&lt;اسم-المستودع&gt;/</code>.</li>
+</ol>
+<p>التوجيه داخل التطبيق بالـ<code>#</code> (مثل <code>/#/mushaf/2</code>)، فإعادة تحميل أي صفحة لا تُنتج 404 على الاستضافة الثابتة.</p>
+
+<h2>٥) بناء الـAPK خطوة بخطوة</h2>
+<h3>الأدوات المطلوبة</h3>
+<table>
+<tr><th>الأداة</th><th>الإصدار المستخدم</th></tr>
+<tr><td>Node.js / npm</td><td>22.24.0 / 10.9.9</td></tr>
+<tr><td>JDK</td><td>Temurin 17.0.21.1+2</td></tr>
+<tr><td>Gradle</td><td>8.7</td></tr>
+<tr><td>Android Gradle Plugin</td><td>8.5.2</td></tr>
+<tr><td>Android SDK Platform</td><td>34</td></tr>
+<tr><td>Android Build-Tools</td><td>34.0.0</td></tr>
+<tr><td>minSdk / targetSdk</td><td>26 (أندرويد ٨) / 34</td></tr>
+</table>
+
+<h3>الخطوات</h3>
+<pre># 1) نزّل خطوط الصفحات الـ604 (حوالي 95 ميجا) إلى app/fonts-qcf/
+cd app
+node tools/fetch-fonts.mjs
+
+# 2) ابنِ نسخة الويب بمسار الأصول ومصدر خطوط محلي
+OUT_DIR=/tmp/apk-dist BASE_PATH=/assets/www/ VITE_LOCAL_FONTS=1 npx vite build
+cp -r fonts-qcf /tmp/apk-dist/fonts/qcf
+OUT_DIR=/tmp/apk-dist BASE_PATH=/assets/www/ node tools/make-sw.mjs
+
+# 3) انسخ الناتج إلى مشروع أندرويد
+rm -rf ../android/app/src/main/assets/www
+cp -r /tmp/apk-dist ../android/app/src/main/assets/www
+
+# 4) ابنِ ووقّع
+cd ../android
+export JAVA_HOME=&lt;مسار JDK 17&gt; ANDROID_HOME=&lt;مسار Android SDK&gt;
+gradle assembleRelease</pre>
+<p>المخرَج: <code>android/app/build/outputs/apk/release/app-release.apk</code> (حوالي ١٠٠ ميجا، معظمها خطوط الصفحات).</p>
+<p>التوقيع يُقرأ من <code>android/keystore.properties</code> (غير مرفق مع التسليم). أنشئه بجانب <code>app/build.gradle</code>:</p>
+<pre>storeFile=quran-release.jks
+storePassword=&lt;كلمة السر من الخزنة&gt;
+keyAlias=quran
+keyPassword=&lt;نفس كلمة السر&gt;</pre>
+
+<h2>٦) مفتاح التوقيع (مهم جدًا)</h2>
+<div class="warn">
+  <p><b>من غير نفس المفتاح، أي تحديث لن يُثبَّت فوق النسخة الموجودة على أجهزة المستخدمين.</b> لا تُنشئ مفتاحًا جديدًا، ولا تغيّر الـalias.</p>
+</div>
+<table>
+<tr><th>البند</th><th>القيمة</th></tr>
+<tr><td>ملف المفتاح</td><td><code>quran-release.jks</code></td></tr>
+<tr><td>مكانه</td><td>Google Drive الخاص بصاحب التطبيق (haabohany@gmail.com)، ملف غير مشارَك باسم <code>quran-release.jks</code>، معرّفه: <code>1L4ZeAt5y-5GYwLN-GJ5mBwXX_s167pPp</code></td></tr>
+<tr><td>الـalias</td><td><code>quran</code></td></tr>
+<tr><td>كلمة السر</td><td>محفوظة في الـvault باسم <code>Quran APK keystore (JKS)</code> — لا تُكتب هنا ولا تُشارك في أي ملف</td></tr>
+<tr><td>نوع المفتاح</td><td>RSA 2048 · SHA256withRSA · صلاحية حتى 8 مايو 2054</td></tr>
+<tr><td>بصمة SHA-256</td><td><code>D3:71:97:A5:AE:14:48:D2:10:34:88:73:18:7E:0E:9A:0E:33:D5:D8:89:47:59:A5:3F:D0:13:A6:F2:ED:3C:0B</code></td></tr>
+</table>
+<p>بعد أي بناء، تحقّق من البصمة قبل النشر:</p>
+<pre>apksigner verify --print-certs app-release.apk</pre>
+
+<h2>٧) مصادر البيانات والخطوط</h2>
+<table>
+<tr><th>المصدر</th><th>ما يُستخدم منه</th><th>الرخصة</th></tr>
+<tr><td>Tanzil (tanzil.net)</td><td>نص المصحف بالرسم العثماني، ٦٢٣٦ آية</td><td>CC BY 3.0</td></tr>
+<tr><td>Quran.com API</td><td>تخطيط الصفحات، كلمات code_v2، أرقام السطور والصفحات</td><td>شروط الموقع</td></tr>
+<tr><td>QCF v2 fonts (static.qurancdn.com)</td><td>٦٠٤ خط صفحة</td><td>تابعة لمشروع QCF</td></tr>
+<tr><td>alquran.cloud</td><td>أسماء السور المشكولة</td><td>—</td></tr>
+<tr><td>spa5k/tafsir_api</td><td>الميسر، الوجيز، الإعراب (تُجلب وقت الطلب)</td><td>حسب المستودع</td></tr>
+<tr><td>Quranic Arabic Corpus 0.4</td><td>الصرف والجذور</td><td>GPL</td></tr>
+<tr><td>Quran Words (AhmedSaadi0)</td><td>معاني الجذور من المفردات وتاج العروس والصحاح والقاموس</td><td>MIT للكود</td></tr>
+<tr><td>everyayah.com</td><td>تلاوات ٨ قراء، ملف لكل آية</td><td>شروط الموقع</td></tr>
+<tr><td>KFGQPC HAFS Uthmanic Script</td><td>خط النص العثماني البديل</td><td>مجاني للاستخدام والتوزيع، بلا بيع أو تعديل</td></tr>
+</table>
+
+<h2>٨) تحديث التطبيق وإصدار نسخة جديدة</h2>
+<ol>
+  <li>عدّل الكود، ثم <code>git commit</code> و<code>git push</code> على <code>main</code>.</li>
+  <li>أعد بناء <code>dist/</code> وارفعه على <code>gh-pages</code> (نسخة الويب تتحدث تلقائيًا).</li>
+  <li>للـAPK: كرّر خطوات القسم ٥، ثم ارفع الملف كأصل في Release جديد على GitHub (أو سلّمه مباشرة).</li>
+  <li>سجّل الإصدار الجديد في جدول <code>BUILD.md</code> مع رقم الـcommit.</li>
+</ol>
+
+<h2>٩) استكشاف الأخطاء</h2>
+<h3>النص يظهر بخط غير المصحف أو متداخل</h3>
+<p>معناه أن خط الصفحة لم يُطبَّق. التطبيق يحمّل الخط كـblob ويتحقق بـ<code>document.fonts.check</code> قبل العرض، ولو فشل يعرض النص العثماني برسالة وزر إعادة محاولة. تأكد من وصول <code>p&lt;رقم&gt;.woff2</code> (في الويب من الشبكة، وفي الـAPK من <code>assets/www/fonts/qcf/</code>).</p>
+<h3>صفحة بيضاء أو 404 على GitHub Pages</h3>
+<p>غالبًا <code>BASE_PATH</code> غير مطابق لاسم المستودع، أو فرع <code>gh-pages</code> لا يحتوي <code>index.html</code> و<code>.nojekyll</code>.</p>
+<h3>الـAPK لا يثبت فوق نسخة قديمة</h3>
+<p>وقّعت بمفتاح مختلف. استخدم <code>quran-release.jks</code> نفسه، أو أزل النسخة القديمة قبل التثبيت (تفقد بيانات المستخدم المحلية).</p>
+<h3>الصوت لا يعمل على iOS</h3>
+<p>التشغيل يحتاج لمسة مستخدم أولًا؛ التطبيق يفتح الصوت بلمسة عند أول تشغيل ثم يكمل تلقائيًا.</p>
+
+<h2>١٠) قائمة تحقق قبل التسليم</h2>
+<ul>
+  <li>البيانات: ٦٠٤ صفحة، ٦٢٣٦ آية، ترتيب تصاعدي داخل كل صفحة (شغّل <code>node tools/validate-qcf.mjs src/data/qcf.json</code>).</li>
+  <li>البناء: <code>npm run build</code> ينجح، و<code>dist/sw.js</code> يُولَّد.</li>
+  <li>الـAPK: يُبنى ويُوقّع بنفس البصمة أعلاه.</li>
+  <li>لا أسرار في التسليم: لا <code>keystore.properties</code>، لا كلمة سر، لا توكنات.</li>
+  <li>المصادر والتراخيص مذكورة في شاشة «المزيد» داخل التطبيق.</li>
+</ul>
+
+<p class="small" style="margin-top:26px">هذا الملف مُولَّد من كود المشروع نفسه. أي تعديل على الكود يجب أن يُتبَع بتحديث هذا الدليل وملف BUILD.md.</p>
+</body>
+</html>
