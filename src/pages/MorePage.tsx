@@ -93,12 +93,14 @@ export function MorePage() {
 
             <div className="quran-section">
                 <h2 className="quran-h2">القارئ</h2>
-                <button type="button" className="quran-row q-reciter-row" onClick={() => setReciterOpen(true)}>
-                    <span className="quran-row-body">
-                        <span className="quran-row-name">الشيخ</span>
-                        <span className="quran-row-meta">{reciterById(reciterId).name}</span>
-                    </span>
-                    <span className="quran-row-go" aria-hidden="true">‹</span>
+                <button type="button" className="q-reciter-bar" onClick={() => setReciterOpen(true)}>
+                    <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z" fill="none" stroke="currentColor" strokeWidth="1.7" />
+                        <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                    </svg>
+                    <span className="q-reciter-label">الشيخ</span>
+                    <span className="q-reciter-name">{reciterById(reciterId).name}</span>
+                    <span className="q-reciter-chev" aria-hidden="true">‹</span>
                 </button>
                 <p className="quran-muted">يُحفظ على هذا الجهاز، ويُستخدم في التلاوة.</p>
                 <ReciterSheet open={reciterOpen} onClose={() => setReciterOpen(false)} />
