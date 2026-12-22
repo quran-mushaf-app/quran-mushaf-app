@@ -2142,3 +2142,24 @@ main.file-card:has(.q-mushaf) {
         background-position: 0 0;
     }
 }
+
+.q-progress {
+    height: 8px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    margin: 8px 0;
+}
+
+.q-progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--q-gold);
+    transition: width 0.25s ease;
+}
+
+.q-progress-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}

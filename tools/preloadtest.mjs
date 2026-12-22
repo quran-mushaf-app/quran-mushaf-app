@@ -1,0 +1,14 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] });
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await p.goto('http://localhost:8096/quran-mushaf-app/#/more', { waitUntil: 'networkidle2', timeout: 60000 });
+await new Promise(r => setTimeout(r, 3000));
+const before = await p.evaluate(() => document.querySelector('.q-progress-row')?.innerText.replace(/\n/g, ' | '));
+await p.evaluate(() => { const b = Array.from(document.querySelectorAll('button')).find(x => x.innerText.includes('تحميل الكل')); b.click(); });
+await new Promise(r => setTimeout(r, 8000));
+const mid = await p.evaluate(() => document.querySelector('.q-progress-row')?.innerText.replace(/\n/g, ' | '));
+await p.screenshot({ path: '/downloads/snapshots/qcf3/preload.png' });
+const cached = await p.evaluate(async () => { const c = await caches.open('quran-fonts-v1'); return (await c.keys()).length; });
+console.log(JSON.stringify({ before, mid, cached }));
+await b.close();

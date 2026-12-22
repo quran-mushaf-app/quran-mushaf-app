@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] });
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+const cdp = await p.target().createCDPSession();
+await cdp.send('Network.enable');
+await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 200, downloadThroughput: 120 * 1024, uploadThroughput: 60 * 1024 });
+await p.goto('http://localhost:8096/quran-mushaf-app/#/mushaf/300', { waitUntil: 'domcontentloaded', timeout: 60000 });
+await new Promise(r => setTimeout(r, 700));
+const skel = await p.evaluate(() => ({ lines: document.querySelectorAll('.q-skel-line').length, loading: !!document.querySelector('.q-lines.is-loading') }));
+await p.screenshot({ path: '/downloads/snapshots/qcf3/skeleton.png' });
+console.log(JSON.stringify(skel));
+await b.close();

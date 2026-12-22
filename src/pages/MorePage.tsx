@@ -4,6 +4,7 @@ import { ar, ayahText, surahOf, verifyData } from '../lib/quran';
 import { useSettings } from '../lib/store';
 import { ReciterSheet } from '../components/ReciterPicker';
 import { reciterById } from '../lib/reciters';
+import { countPreloaded, fontsBundled, preloadAll, PAGE_COUNT, type PreloadProgress } from '../lib/preload';
 import { FontSizeControl } from '../components/FontSizeControl';
 
 const SKIN_OPTIONS: { id: 'ios' | 'classic' | 'paper'; label: string; hint: string }[] = [
@@ -15,6 +16,25 @@ const SKIN_OPTIONS: { id: 'ios' | 'classic' | 'paper'; label: string; hint: stri
 export function MorePage() {
     const { bookmarks, storageNote, storageReady, skin, setSkin, reciterId } = useSettings();
     const [reciterOpen, setReciterOpen] = React.useState(false);
+    const [preload, setPreload] = React.useState<PreloadProgress | null>(null);
+    const [cachedPages, setCachedPages] = React.useState<number | null>(null);
+    const stopRef = React.useRef(false);
+
+    React.useEffect(() => {
+        let live = true;
+        countPreloaded().then((count) => {
+            if (live) setCachedPages(count);
+        });
+        return () => {
+            live = false;
+        };
+    }, [preload]);
+
+    const startPreload = () => {
+        stopRef.current = false;
+        setPreload({ done: 0, total: PAGE_COUNT, running: true, bytes: 0 });
+        void preloadAll((progress) => setPreload(progress), () => stopRef.current);
+    };
     const integrity = useMemo(() => verifyData(), []);
 
     return (
@@ -42,6 +62,33 @@ export function MorePage() {
                 <p className="quran-muted">
                     {SKIN_OPTIONS.find((option) => option.id === skin)?.hint}، ويُحفظ على هذا الجهاز.
                 </p>
+            </div>
+
+            <div className="quran-section">
+                <h2 className="quran-h2">تحميل المصحف كامل</h2>
+                {fontsBundled ? (
+                    <p className="quran-muted">كل الصفحات وخطوطها محمّلة جوه التطبيق، والتنقل بين أي صفحتين فوري من غير إنترنت.</p>
+                ) : cachedPages !== null && cachedPages >= PAGE_COUNT ? (
+                    <p className="quran-muted">محمّل بالكامل ✓ — ٦٠٤ صفحة وخطوطها محفوظة على هذا الجهاز، والتنقل فوري من غير إنترنت.</p>
+                ) : (
+                    <>
+                        <p className="quran-muted">
+                            ينزّل خطوط الصفحات الـ٦٠٤ مرة واحدة (حوالي ٩٥ ميجا) ويخزّنها على الجهاز، وبعدها التنقل بين أي صفحتين فوري من غير إنترنت.
+                            {cachedPages ? ` المحفوظ حاليًا: ${ar(cachedPages)} صفحة.` : ''}
+                        </p>
+                        <div className="q-progress">
+                            <div className="q-progress-fill" style={{ width: `${preload ? Math.round((preload.done / preload.total) * 100) : 0}%` }} />
+                        </div>
+                        <div className="q-progress-row">
+                            <button type="button" className="quran-btn is-primary" onClick={startPreload} disabled={preload?.running}>
+                                {preload?.running ? 'جارٍ التحميل…' : 'تحميل الكل'}
+                            </button>
+                            <span className="quran-muted">
+                                {preload ? `${ar(preload.done)} / ${ar(preload.total)} · ${ar(Math.round(preload.bytes / 1048576))} ميجا` : 'لم يبدأ بعد'}
+                            </span>
+                        </div>
+                    </>
+                )}
             </div>
 
             <div className="quran-section">
