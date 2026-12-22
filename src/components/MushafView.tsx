@@ -136,6 +136,8 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
                 if (!cancelled) setPageData(data);
                 prefetchPage(page + 1);
                 prefetchPage(page - 1);
+                prefetchPage(page + 2);
+                prefetchPage(page - 2);
             })
             .catch(() => {});
         return () => {
@@ -153,6 +155,8 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
                 setReady((value) => value + 1);
                 prefetchPageFont(page + 1);
                 prefetchPageFont(page - 1);
+                prefetchPageFont(page + 2);
+                prefetchPageFont(page - 2);
             })
             .catch(() => {
                 if (cancelled) return;
@@ -275,9 +279,10 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
                 {fontError ? (
                     <UthmaniFallback start={start} end={end} onOpen={open} />
                 ) : !pageData || !ready ? (
-                    <div className="q-lines is-loading" aria-busy="true">
-                        <span className="q-spinner" aria-hidden="true" />
-                        <span className="q-loading-text">جارٍ تحضير الصفحة…</span>
+                        <div className="q-lines is-loading" aria-busy="true" aria-label="جارٍ تحضير الصفحة">
+                        {Array.from({ length: 9 }).map((_, index) => (
+                            <span key={index} className="q-skel-line" style={{ width: `${72 + ((index * 11) % 26)}%` }} />
+                        ))}
                     </div>
                 ) : (
                 <div key={`lines-${page}-${ready}`} className="q-lines is-qcf" ref={linesRef} style={{ fontFamily: `'${pageFontFamily(page)}', 'QuranHafs', serif` }}>

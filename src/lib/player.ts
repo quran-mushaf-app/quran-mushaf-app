@@ -214,6 +214,15 @@ async function onEnded() {
     emit({ status: 'idle' });
 }
 
+export function seek(seconds: number) {
+    const el = element();
+    if (!Number.isFinite(seconds)) return;
+    const max = el.duration || seconds;
+    el.currentTime = Math.max(0, Math.min(seconds, max));
+    progress = { position: el.currentTime, duration: el.duration || 0 };
+    progressListeners.forEach((listener) => listener());
+}
+
 export function pause() {
     if (audio) audio.pause();
     if (state.status === 'playing') emit({ status: 'paused' });

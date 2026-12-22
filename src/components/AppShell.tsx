@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react';
 import { RECITERS, reciterById } from '../lib/reciters';
 import { setReciter } from '../lib/player';
 import { Sheet } from './Sheet';
+import { PlayerSheet } from './PlayerSheet';
 import { pageForVerse } from '../lib/pages';
 
 function PlayIcon() {
@@ -29,6 +30,7 @@ function PauseIcon() {
 function MiniPlayer() {
     const { reciterId, setReciterId } = useSettings();
     const [picker, setPicker] = React.useState(false);
+    const [playerOpen, setPlayerOpen] = React.useState(false);
     const state = useSyncExternalStore(subscribe, getState, getState);
     const progress = useSyncExternalStore(subscribeProgress, getProgress, getProgress);
     const navigate = useNavigate();
@@ -57,9 +59,7 @@ function MiniPlayer() {
             <button
                 type="button"
                 className="q-mini-info"
-                onClick={() => {
-                    if (surah && state.ayah) navigate(`/mushaf/${pageForVerse(surah.n, state.ayah)}`);
-                }}
+                onClick={() => setPlayerOpen(true)}
             >
                 <span className="q-mini-title">{surah ? `سورة ${surah.name}` : 'اختر سورة للاستماع'}</span>
                 <span className="q-mini-sub">
@@ -103,6 +103,7 @@ function MiniPlayer() {
                     </div>
                 </Sheet>
             ) : null}
+            <PlayerSheet open={playerOpen} onClose={() => setPlayerOpen(false)} />
         </>
     );
 }

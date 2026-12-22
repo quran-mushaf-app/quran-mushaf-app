@@ -1918,3 +1918,227 @@ main.file-card:has(.q-mushaf) {
     color: var(--q-gold);
     font-weight: 600;
 }
+
+/* شاشة الاستماع */
+.q-player-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 45;
+    background: rgba(0, 0, 0, 0.45);
+    animation: q-fade 0.2s ease-out both;
+}
+
+.q-player-sheet {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 46;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 14px 14px;
+    border-radius: 22px;
+    border: 1px solid var(--q-line);
+    background: var(--q-glass-strong);
+    -webkit-backdrop-filter: blur(28px) saturate(1.7);
+    backdrop-filter: blur(28px) saturate(1.7);
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.4);
+    animation: q-sheet-up 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.q-player-collapse {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 22px;
+    border: none;
+    border-radius: 11px;
+    background: var(--q-raised);
+    color: var(--q-ink2);
+    cursor: pointer;
+}
+
+.q-player-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.q-player-avatar {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1.5px solid var(--q-gold);
+    background: radial-gradient(circle at 30% 25%, rgba(215, 184, 102, 0.28), rgba(20, 24, 34, 0.9));
+    color: var(--q-gold);
+    font-family: 'QuranHafs', serif;
+    font-size: 17px;
+}
+
+.q-player-meta {
+    min-width: 0;
+    flex: 1;
+    text-align: start;
+}
+
+.q-player-range {
+    color: var(--q-ink2);
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.q-player-name {
+    color: var(--q-gold);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.q-player-ayah {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 62px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--q-line);
+    background: var(--q-raised);
+    text-align: center;
+}
+
+.q-player-ayah-text {
+    font-family: 'QuranHafs', 'Amiri Quran', serif;
+    font-size: 17px;
+    line-height: 1.9;
+    color: var(--q-ink);
+}
+
+.q-player-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.q-player-range-input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to left, var(--q-gold) var(--q-fill, 0%), rgba(255, 255, 255, 0.16) var(--q-fill, 0%));
+    outline: none;
+}
+
+.q-player-range-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--q-gold);
+}
+
+.q-player-range-input::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: none;
+    border-radius: 50%;
+    background: var(--q-gold);
+}
+
+.q-player-times {
+    display: flex;
+    justify-content: space-between;
+    color: var(--q-ink);
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.92;
+    direction: ltr;
+}
+
+.q-player-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 26px;
+}
+
+.q-player-side {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--q-line);
+    background: transparent;
+    color: var(--q-ink);
+    cursor: pointer;
+}
+
+.q-player-play {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: none;
+    background: var(--q-gold);
+    color: #17140f;
+    cursor: pointer;
+}
+
+.q-player-reciter {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--q-line);
+    background: var(--q-raised);
+    color: var(--q-ink2);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.q-player-note {
+    text-align: center;
+    color: var(--q-ink2);
+    font-size: 11.5px;
+}
+
+.q-skel-line {
+    display: block;
+    height: 22px;
+    margin: 6px 2px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 25%, rgba(255, 255, 255, 0.12) 37%, rgba(255, 255, 255, 0.05) 63%);
+    background-size: 400% 100%;
+    animation: q-shimmer 1.4s ease infinite;
+}
+
+.q-lines.is-loading {
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    min-height: 0;
+    padding: 4px 2px;
+}
+
+@keyframes q-shimmer {
+    0% {
+        background-position: 100% 0;
+    }
+    100% {
+        background-position: 0 0;
+    }
+}
