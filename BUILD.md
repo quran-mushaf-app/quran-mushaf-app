@@ -23,6 +23,21 @@ BASE_PATH=/quran-mushaf-app/ npm run build   # ينتج dist/ ويولّد sw.js
 npm run serve                                # http://localhost:8099/quran/
 ```
 
+`npm run build` بيشغّل قبل Vite خطوة `npm run data`:
+- `tools/slim-pages.mjs` — يسيب من `src/data/pages.json` الحقول `v/e/j` بس (الباقي غير مستخدم، وكان ١.٧ ميجا).
+- `tools/split-qcf.mjs` — يقسّم `src/data/qcf.json` إلى `public/qcf/p1.json … p604.json` (٦٠٤ ملفات، ~٢.٦ ميجا). المجلد ده مولَّد ومش مرفوع على git؛ بيتولّد في كل بناء.
+
+**تحذير:** `npm run sync` بينسخ `src/` و`public/` من `/downloads/quran` (نسخة أقدم) — متشغّلهوش على المصدر الحالي.
+
+### قياس الأداء
+
+```bash
+OUT_DIR=/tmp/perfafter/assets/www BASE_PATH=/assets/www/ VITE_LOCAL_FONTS=1 npx vite build
+cd /tmp/perfafter && python3 -m http.server 8112 &
+node tools/measure-perf.mjs --url http://localhost:8112/assets/www/index.html --turns 20 --cpu 6 --settle 1500
+```
+`--cpu` نسبة إبطاء المعالج، و`--settle` وقت القراءة بين تقليبة وتقليبة. بيطبع زمن أول صفحة، وسيط/أسوأ التقليب، المهام الطويلة، الذاكرة، وعدد الخطوط المقيمة.
+
 النشر على GitHub Pages: ارفع `dist/` على فرع `gh-pages` (المصدر: الفرع `gh-pages` والمجلد `/`).
 
 ## نسخة الأندرويد (APK)
@@ -84,6 +99,7 @@ keyPassword=<نفس كلمة السر>
 | 1.4.0 | `1c1bebc` | 2026-12-22 | تحميل المصحف كامل مرة واحدة (٦٠٤ خط) مع شريط تقدم وحالة «محمّل بالكامل» |
 | 1.4.1 | `15f1a01` | 2026-12-22 | تنسيق صف القارئ في «المزيد» |
 | 1.5.0 | `bb3db53` | 2026-12-22 | تصحيح ترتيب الآيات في 24 صفحة: إعادة توليد qcf.json من Quran.com بالسور، وتحقق 6236 آية |
+| 1.6.0 | `e2f7b61` | 2026-12-23 | أداء واستقرار: بيانات كل صفحة في ملف، كاش خطوط ٦ وكاش صوت ١٤، تخطيط بمرور واحد، معالجة أخطاء، إيقاف الصوت في الخلفية |
 
 نسخة 1.1.0 بُنيت من `3a565c7`، و1.1.1 من `bbaa418`، وكل إصدارات 1.2.0 حتى 1.4.1 بُنيت من الـcommits المذكورة في الجدول.
 
