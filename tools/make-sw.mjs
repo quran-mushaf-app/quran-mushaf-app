@@ -19,7 +19,13 @@ async function walk(dir, prefix = '') {
         if (entry.isDirectory()) {
             if (entry.name === '.git' || entry.name === 'node_modules') continue;
             files.push(...(await walk(path.join(dir, entry.name), rel)));
-        } else if (!skip.has(rel) && !skipExt.has(path.extname(entry.name)) && !rel.startsWith('fonts/qcf/')) {
+        } else if (
+            !skip.has(rel) &&
+            !skipExt.has(path.extname(entry.name)) &&
+            !rel.startsWith('fonts/qcf/') &&
+            // بيانات الصفحات بتتحفظ عند أول فتح لكل صفحة، مش كلها وقت التثبيت.
+            !rel.startsWith('qcf/')
+        ) {
             files.push(rel);
         }
     }

@@ -6,8 +6,10 @@
   "scripts": {
     "sync": "node tools/sync.mjs",
     "icons": "node tools/icons.mjs",
-    "build": "node tools/sync.mjs && vite build && node tools/make-sw.mjs",
-    "serve": "node tools/serve.mjs"
+    "data": "node tools/slim-pages.mjs && node tools/split-qcf.mjs",
+    "build": "npm run data && vite build && node tools/make-sw.mjs",
+    "serve": "node tools/serve.mjs",
+    "perf": "node tools/measure-perf.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

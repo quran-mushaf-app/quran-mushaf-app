@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncEx
 import { ar, SURAHS, surahOf } from '../lib/quran';
 import surahNames from '../data/suranames.json';
 import { PAGES, parseKey, PAGE_COUNT } from '../lib/pages';
-import { loadPage, loadPageFont, pageFontFamily, prefetchPage, prefetchPageFont, type QcfPage, type QcfWord } from '../lib/qcf';
+import { loadPage, loadPageFont, pageFontFamily, prefetchPage, prefetchPageFont, setCurrentPage, type QcfPage, type QcfWord } from '../lib/qcf';
 import { AyahSheet } from './AyahSheet';
 import { ReciterSheet } from './ReciterPicker';
 import { reciterById } from '../lib/reciters';
@@ -10,6 +10,7 @@ import { useSettings } from '../lib/store';
 import { getState as getPlayerState, playFrom, subscribe as subscribePlayer, toggle as togglePlayer } from '../lib/player';
 
 type Row = { kind: 'band'; text: string } | { kind: 'basmala' } | { kind: 'line'; words: QcfWord[] };
+
 
 function BandOrnament({ flip }: { flip?: boolean }) {
     return (
@@ -96,7 +97,8 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
     const [ready, setReady] = useState(0);
     const [fontError, setFontError] = useState(false);
     const [retry, setRetry] = useState(0);
-    const [pageData, setPageData] = useState<QcfPage | null>(null);
+    const [loaded, setLoaded] = useState<{ page: number; data: QcfPage } | null>(null);
+    const pageData = loaded && loaded.page === page ? loaded.data : null;
     const [reciterOpen, setReciterOpen] = useState(false);
 
     const rows = useMemo<Row[]>(() => {
@@ -130,14 +132,11 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
 
     useEffect(() => {
         let cancelled = false;
-        setPageData(null);
+        prefetchPage(page + 1);
+        prefetchPage(page - 1);
         loadPage(page)
             .then((data) => {
-                if (!cancelled) setPageData(data);
-                prefetchPage(page + 1);
-                prefetchPage(page - 1);
-                prefetchPage(page + 2);
-                prefetchPage(page - 2);
+                if (!cancelled) setLoaded({ page, data });
             })
             .catch(() => {});
         return () => {
@@ -149,14 +148,21 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
         let cancelled = false;
         setReady(0);
         setFontError(false);
-        loadPageFont(page)
+        setCurrentPage(page);
+        // محاولة تانية تلقائية قبل ما نعلن فشل الخط (شبكة متعثرة مش خطأ دائم).
+        const attempt = (tries: number) =>
+            loadPageFont(page).catch((error) => {
+                if (tries > 0) return attempt(tries - 1);
+                throw error;
+            });
+        // تحميل مسبق للصفحتين المجاورتين يبدأ فورًا (مش بعد ما خط الصفحة الحالية يخلص)،
+        // عشان التقليب يكون جاهز قبل ما المستخدم يلمس الشاشة.
+        prefetchPageFont(page + 1);
+        prefetchPageFont(page - 1);
+        attempt(1)
             .then(() => {
                 if (cancelled) return;
                 setReady((value) => value + 1);
-                prefetchPageFont(page + 1);
-                prefetchPageFont(page - 1);
-                prefetchPageFont(page + 2);
-                prefetchPageFont(page - 2);
             })
             .catch(() => {
                 if (cancelled) return;
@@ -171,64 +177,95 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
     useLayoutEffect(() => {
         const el = linesRef.current;
         if (!el) return;
-        const resetRows = () => {
-            el.querySelectorAll<HTMLElement>('.q-line').forEach((row) => {
-                row.style.transform = 'none';
-                row.style.transformOrigin = 'right center';
-                row.style.justifyContent = 'flex-start';
-                row.style.gap = '0px';
-            });
-        };
-        const naturalOf = (row: HTMLElement) =>
-            Array.from(row.children).reduce((sum, child) => sum + (child as HTMLElement).getBoundingClientRect().width, 0);
-        const justify = () => {
-            const size = parseFloat(getComputedStyle(el).fontSize) || 20;
-            el.querySelectorAll<HTMLElement>('.q-line').forEach((row) => {
-                const items = Array.from(row.children) as HTMLElement[];
-                if (items.length < 2) return;
-                const natural = naturalOf(row);
-                const available = row.clientWidth;
-                if (!natural || !available) return;
-                const gaps = items.length - 1;
-                let gap = Math.min(size * 0.3, Math.max(0, (available - natural) / gaps));
-                const width = natural + gap * gaps;
-                let scale = available / width;
-                if (scale > 1.2) {
-                    gap = 0;
-                    scale = 1;
-                }
-                row.style.gap = `${gap.toFixed(2)}px`;
-                row.style.transform = scale > 1.001 ? `scaleX(${scale.toFixed(4)})` : 'none';
-            });
-        };
+        let busy = false;
+        let lastWidth = 0;
+        let frame = 0;
+        const clampStep = Math.max(0, Math.min(3, fontStep));
+
+        // نفس معادلة الضبط الأصلية (مجربة بصريًا على كل الصفحات)، بس بقراءة واحدة
+        // لكل السطور قبل أي كتابة، عشان المتصفح يعمل reflow واحد مش واحد لكل سطر.
         const fit = () => {
-            const rows = Array.from(el.querySelectorAll<HTMLElement>('.q-line'));
-            if (!rows.length) return;
-            const available = el.clientWidth;
-            const availableHeight = el.clientHeight;
-            if (!available) return;
-            resetRows();
-            el.style.setProperty('--qcf-size', '40px');
-            const widest = Math.max(...rows.map((row) => naturalOf(row)));
-            if (!widest) return;
-            const zoom = [0.94, 1, 1.07, 1.14][Math.max(0, Math.min(3, fontStep))];
-            let size = 40 * (available / widest) * zoom;
-            el.style.setProperty('--qcf-size', `${size.toFixed(2)}px`);
-            if (availableHeight > 0) {
-                for (let pass = 0; pass < 3; pass += 1) {
-                    const used = el.scrollHeight;
-                    if (used <= availableHeight - 6) break;
-                    size = size * ((availableHeight - 6) / used) * 0.998;
-                    el.style.setProperty('--qcf-size', `${size.toFixed(2)}px`);
+            if (busy) return;
+            busy = true;
+            try {
+                const rows = Array.from(el.querySelectorAll<HTMLElement>('.q-line'));
+                if (!rows.length) return;
+                const available = el.clientWidth;
+                if (!available) return;
+                const availableHeight = el.clientHeight;
+                lastWidth = available;
+
+                el.style.setProperty('--qcf-size', '40px');
+                for (const row of rows) {
+                    row.style.transform = 'none';
+                    row.style.transformOrigin = 'right center';
+                    row.style.justifyContent = 'flex-start';
+                    row.style.gap = '0px';
                 }
+
+                // كل القراءات مع بعض: عرض كل سطر الطبيعي على ٤٠px + عرض السطر المتاح
+                const natural: number[] = [];
+                const rowWidth: number[] = [];
+                for (const row of rows) {
+                    let sum = 0;
+                    const children = row.children;
+                    for (let i = 0; i < children.length; i += 1) sum += (children[i] as HTMLElement).getBoundingClientRect().width;
+                    natural.push(sum);
+                    rowWidth.push(row.clientWidth);
+                }
+
+                const widest = natural.reduce((max, value) => (value > max ? value : max), 0);
+                if (!widest) return;
+                const zoom = [0.94, 1, 1.07, 1.14][clampStep];
+                let size = 40 * (available / widest) * zoom;
+                el.style.setProperty('--qcf-size', `${size.toFixed(2)}px`);
+
+                if (availableHeight > 0) {
+                    for (let pass = 0; pass < 3; pass += 1) {
+                        const used = el.scrollHeight;
+                        if (!used || used <= availableHeight - 6) break;
+                        size = size * ((availableHeight - 6) / used) * 0.998;
+                        el.style.setProperty('--qcf-size', `${size.toFixed(2)}px`);
+                    }
+                }
+
+                for (let index = 0; index < rows.length; index += 1) {
+                    const items = rows[index].children.length;
+                    if (items < 2) continue;
+                    const rowNatural = natural[index];
+                    const width = rowWidth[index];
+                    if (!rowNatural || !width) continue;
+                    const gaps = items - 1;
+                    let gap = Math.min(size * 0.3, Math.max(0, (width - rowNatural) / gaps));
+                    const total = rowNatural + gap * gaps;
+                    let scale = width / total;
+                    if (scale > 1.2) {
+                        gap = 0;
+                        scale = 1;
+                    }
+                    rows[index].style.gap = `${gap.toFixed(2)}px`;
+                    rows[index].style.transform = scale > 1.001 ? `scaleX(${scale.toFixed(4)})` : 'none';
+                }
+            } finally {
+                busy = false;
             }
-            justify();
         };
+
         fit();
-        const observer = new ResizeObserver(fit);
+
+        const observer = new ResizeObserver(() => {
+            if (busy) return;
+            const width = el.clientWidth;
+            if (!width || width === lastWidth) return;
+            if (frame) cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(fit);
+        });
         observer.observe(el);
-        return () => observer.disconnect();
-    }, [rows, fontStep, ready]);
+        return () => {
+            if (frame) cancelAnimationFrame(frame);
+            observer.disconnect();
+        };
+    }, [rows, fontStep, ready, page]);
 
     const start = data ? parseKey(data.v) : { s: 1, a: 1 };
     const end = data ? parseKey(data.e) : { s: 1, a: 1 };
@@ -285,7 +322,7 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
                         ))}
                     </div>
                 ) : (
-                <div key={`lines-${page}-${ready}`} className="q-lines is-qcf" ref={linesRef} style={{ fontFamily: `'${pageFontFamily(page)}', 'QuranHafs', serif` }}>
+                <div data-page={page} className="q-lines is-qcf" ref={linesRef} style={{ fontFamily: `'${pageFontFamily(page)}', 'QuranHafs', serif` }}>
                     {rows.map((row, rowIndex) => {
                         if (row.kind === 'band') {
                             return (

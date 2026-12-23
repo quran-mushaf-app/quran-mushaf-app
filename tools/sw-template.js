@@ -8,7 +8,7 @@ const FONT = 'quran-fonts-v1';
 const AUDIO = 'quran-audio-v1';
 const DATA = 'quran-data-v1';
 const KEEP = [SHELL, FONT, AUDIO, DATA];
-const LIMITS = { [FONT]: 700, [AUDIO]: 150, [DATA]: 400 };
+const LIMITS = { [FONT]: 700, [AUDIO]: 150, [DATA]: 700 };
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
@@ -121,6 +121,11 @@ self.addEventListener('fetch', (event) => {
         return;
     }
     if (url.origin === self.location.origin) {
+        // بيانات صفحة مصحف: كاش أولًا، وسقف ٧٠٠ ملف (٦٠٤ صفحة + هامش).
+        if (/\/qcf\/p\d+\.json$/.test(url.pathname)) {
+            event.respondWith(cacheFirst(request, DATA));
+            return;
+        }
         event.respondWith(cacheFirst(request, SHELL));
         return;
     }

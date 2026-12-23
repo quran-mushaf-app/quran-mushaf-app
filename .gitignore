@@ -4,3 +4,5 @@ fonts-qcf/
 *.log
 test-online.png
 test-offline.png
+
+public/qcf/

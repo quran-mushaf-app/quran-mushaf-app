@@ -1,6 +1,6 @@
 import pagesRaw from '../data/pages.json';
 
-export type PageData = { v: string; e: string; j: number; h: number; l: Record<string, string[]> };
+export type PageData = { v: string; e: string; j: number };
 
 export const PAGES: Record<string, PageData> = pagesRaw as Record<string, PageData>;
 export const PAGE_COUNT = 604;
@@ -8,14 +8,6 @@ export const PAGE_COUNT = 604;
 export function parseKey(key: string): { s: number; a: number } {
     const [s, a] = key.split(':').map(Number);
     return { s, a };
-}
-
-export function pageLines(page: number): string[][] {
-    const data = PAGES[String(page)];
-    if (!data) return [];
-    const lines: string[][] = [];
-    for (let i = 1; i <= 15; i += 1) lines.push(data.l[String(i)] || []);
-    return lines;
 }
 
 export function pageForVerse(surah: number, ayah: number): number {

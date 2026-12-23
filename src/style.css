@@ -2163,3 +2163,60 @@ main.file-card:has(.q-mushaf) {
     align-items: center;
     gap: 10px;
 }
+
+/* شاشة الخطأ العامة: التطبيق يكمّل بدل ما يقفل */
+.q-crash {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--q-bg, #0e0e10);
+    z-index: 9999;
+}
+.q-crash-box {
+    max-width: 420px;
+    text-align: center;
+    color: var(--q-text, #e8e8ea);
+    font-family: inherit;
+}
+.q-crash-box h1 {
+    font-size: 19px;
+    margin: 0 0 10px;
+    font-weight: 600;
+}
+.q-crash-box p {
+    font-size: 14px;
+    line-height: 1.8;
+    opacity: 0.78;
+    margin: 0 0 18px;
+}
+.q-crash-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+.q-crash-actions button {
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+}
+.q-soft-error {
+    position: fixed;
+    inset-inline: 12px;
+    bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(20, 20, 22, 0.94);
+    color: #f0f0f2;
+    font-size: 13px;
+    line-height: 1.7;
+    z-index: 9998;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}

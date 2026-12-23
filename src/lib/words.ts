@@ -1,4 +1,3 @@
-import morphRaw from '../data/morph.json';
 import rootGlossRaw from '../data/rootgloss.json';
 
 export type WordInfo = {
@@ -13,7 +12,25 @@ export type WordInfo = {
 
 const ROOT_GLOSS = rootGlossRaw as Record<string, { g: string; s: string }>;
 
-const MORPH: string[][] = (morphRaw as { surahs: string[][] }).surahs;
+// morph.json (١.٥ ميجا) بيتحمّل عند أول فتح لمعاني الكلمات، مش مع فتح التطبيق.
+let MORPH: string[][] | null = null;
+let morphJob: Promise<string[][] | null> | null = null;
+
+function ensureMorph(): Promise<string[][] | null> {
+    if (MORPH) return Promise.resolve(MORPH);
+    if (!morphJob) {
+        morphJob = import('../data/morph.json')
+            .then((module) => {
+                MORPH = (module.default as { surahs: string[][] }).surahs;
+                return MORPH;
+            })
+            .catch(() => {
+                morphJob = null;
+                return null;
+            });
+    }
+    return morphJob;
+}
 const cache = new Map<string, WordInfo[]>();
 
 const POS: Record<string, string> = {
@@ -62,7 +79,7 @@ const POS: Record<string, string> = {
 };
 
 export function morphFor(surah: number, ayah: number): { root: string; pos: string; lemma: string }[] {
-    const row = MORPH[surah - 1]?.[ayah - 1];
+    const row = MORPH?.[surah - 1]?.[ayah - 1];
     if (!row) return [];
     return row.split('|').map((chunk) => {
         const [root = '', pos = '', lemma = ''] = chunk.split(';');
@@ -80,6 +97,7 @@ export async function loadWords(surah: number, ayah: number): Promise<WordInfo[]
     );
     if (!response.ok) throw new Error(String(response.status));
     const data = await response.json();
+    await ensureMorph();
     const list = (data?.verse?.words || []).filter((word: { char_type_name?: string }) => word.char_type_name === 'word');
     const morph = morphFor(surah, ayah);
     const words: WordInfo[] = list.map((word: { text_uthmani?: string; text?: string; transliteration?: { text?: string } }, index: number) => ({

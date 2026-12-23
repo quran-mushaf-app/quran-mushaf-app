@@ -60,10 +60,40 @@ let audio: HTMLAudioElement | null = null;
 let token = 0;
 let unlocked = false;
 const cache = new Map<string, string>();
-const MAX_CACHE = 40;
+const MAX_CACHE = 14; // ١٤ آية كفاية للتشغيل المتصل؛ ٤٠ كانت بتاكل ذاكرة على الأجهزة الضعيفة
 
 function pad3(n: number) {
     return String(n).padStart(3, '0');
+}
+
+/* ---------------- دورة حياة الصوت ---------------- */
+
+if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') pauseForBackground();
+    });
+    window.addEventListener('pagehide', () => pauseForBackground());
+    window.addEventListener('freeze', () => pauseForBackground());
+}
+
+function setMediaSession(surah: number, ayah: number) {
+    const media = (navigator as { mediaSession?: MediaSession }).mediaSession;
+    if (!media) return;
+    try {
+        const s = surahOf(surah);
+        media.metadata = new MediaMetadata({
+            title: `سورة ${s?.name ?? ''} - الآية ${ayah}`,
+            artist: reciterById(state.reciterId).name,
+            album: 'المصحف',
+        });
+        media.setActionHandler('play', () => void resume());
+        media.setActionHandler('pause', () => pause());
+        media.setActionHandler('stop', () => stop());
+        media.setActionHandler('nexttrack', () => step(1));
+        media.setActionHandler('previoustrack', () => step(-1));
+    } catch {
+        /* بعض WebViews مش بتدعم MediaSession */
+    }
 }
 
 export function urlFor(reciterId: string, surah: number, ayah: number) {
@@ -109,6 +139,10 @@ function element(): HTMLAudioElement {
         audio.addEventListener('error', () => {
             if (state.status === 'idle') return;
             emit({ status: 'error', message: 'تعذّر تشغيل الصوت. تحقّق من اتصال الإنترنت.' });
+        });
+        // أي عطل في الصوت مينفعش يقفل التطبيق: بنعلن الخطأ وبنسيب باقي التطبيق شغال.
+        audio.addEventListener('stalled', () => {
+            if (state.status === 'playing') emit({ message: 'الشبكة بطيئة في تحميل التلاوة…' });
         });
     }
     return audio;
@@ -160,6 +194,7 @@ export async function play(surah: number, ayah: number) {
         await el.play();
         if (mine !== token) return;
         emit({ status: 'playing' });
+        setMediaSession(surah, ayah);
         void prefetch(surah, ayah + 1);
         void prefetch(surah, ayah + 2);
     } catch {
@@ -225,7 +260,36 @@ export function seek(seconds: number) {
 
 export function pause() {
     if (audio) audio.pause();
-    if (state.status === 'playing') emit({ status: 'paused' });
+    if (state.status === 'playing' || state.status === 'loading') emit({ status: 'paused' });
+}
+
+// لما الشاشة تقفل أو التطبيق يروح للخلفية: نوقف الصوت ونحرّر الـblobs.
+// من غير كده WebView بيكمّل تشغيل في الخلفية ويسيب ذاكرة ماسكة.
+export function pauseForBackground() {
+    if (!audio) return;
+    try {
+        audio.pause();
+    } catch {
+        /* المتصفح ممكن يرفض لو العنصر اتشال */
+    }
+    if (state.status === 'playing' || state.status === 'loading') emit({ status: 'paused' });
+}
+
+export function stop() {
+    pauseForBackground();
+    if (audio) {
+        try {
+            audio.removeAttribute('src');
+            audio.load();
+        } catch {
+            /* تجاهل */
+        }
+    }
+    for (const url of cache.values()) URL.revokeObjectURL(url);
+    cache.clear();
+    progress = { position: 0, duration: 0 };
+    progressListeners.forEach((listener) => listener());
+    emit({ surah: null, ayah: null, status: 'idle', message: null });
 }
 
 export async function resume() {
