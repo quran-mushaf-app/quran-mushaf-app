@@ -24,7 +24,9 @@ async function walk(dir, prefix = '') {
             !skipExt.has(path.extname(entry.name)) &&
             !rel.startsWith('fonts/qcf/') &&
             // بيانات الصفحات بتتحفظ عند أول فتح لكل صفحة، مش كلها وقت التثبيت.
-            !rel.startsWith('qcf/')
+            !rel.startsWith('qcf/') &&
+            // حزمة الاحتياطي (بيانات الصفحات كاملة) بتتحمّل بس لو الملفات مش متاحة.
+            !/assets\/qcf-[^/]*\.js$/.test(rel)
         ) {
             files.push(rel);
         }

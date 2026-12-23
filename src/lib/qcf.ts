@@ -16,6 +16,23 @@ const localFirst = env.VITE_LOCAL_FONTS === '1';
 const PAGE_CACHE_MAX = 8;
 const pageCache = new Map<number, Promise<QcfPage>>();
 
+// احتياطي لبيئة ما بتقدّمش ملفات .json (زي استضافة الملفات): بنحمّل الحزمة
+// الكاملة مرة واحدة ونستخدمها. على الويب والـAPK الملفات موجودة فالاحتياطي
+// ده ما بيتحمّلش أصلًا.
+let inlineAll: Promise<Record<string, QcfPage>> | null = null;
+
+function loadInline(): Promise<Record<string, QcfPage>> {
+    if (!inlineAll) {
+        inlineAll = import('../data/qcf.json')
+            .then((module) => module.default as Record<string, QcfPage>)
+            .catch((error) => {
+                inlineAll = null;
+                throw error;
+            });
+    }
+    return inlineAll;
+}
+
 function pageDataUrl(page: number) {
     return `${baseUrl}qcf/p${page}.json`;
 }
@@ -33,6 +50,13 @@ export function loadPage(page: number): Promise<QcfPage> {
             if (!res.ok) throw new Error(String(res.status));
             return res.json() as Promise<QcfPage>;
         })
+        .catch(() =>
+            loadInline().then((all) => {
+                const data = all[String(page)];
+                if (!data) throw new Error(`page ${page}`);
+                return data;
+            }),
+        )
         .catch((error) => {
             pageCache.delete(page);
             throw error;
