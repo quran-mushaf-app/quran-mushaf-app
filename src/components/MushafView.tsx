@@ -196,25 +196,32 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
                 lastWidth = available;
 
                 el.style.setProperty('--qcf-size', '40px');
+                el.style.justifyContent = 'flex-start';
                 for (const row of rows) {
                     row.style.transform = 'none';
                     row.style.transformOrigin = 'right center';
-                    row.style.justifyContent = 'flex-start';
+                    // space-between بيوزّع الكلمات على عرض السطر كامل (زي صفحة المصحف)،
+                    // بدل ما السطر يزحف ناحية اليمين ويسيب فراغ شمال.
+                    row.style.justifyContent = 'space-between';
                     row.style.gap = '0px';
                 }
 
                 // كل القراءات مع بعض: عرض كل سطر الطبيعي على ٤٠px + عرض السطر المتاح
                 const natural: number[] = [];
                 const rowWidth: number[] = [];
+                const isText: boolean[] = [];
                 for (const row of rows) {
                     let sum = 0;
                     const children = row.children;
                     for (let i = 0; i < children.length; i += 1) sum += (children[i] as HTMLElement).getBoundingClientRect().width;
                     natural.push(sum);
                     rowWidth.push(row.clientWidth);
+                    isText.push(Boolean(row.querySelector('.q-word')));
                 }
 
-                const widest = natural.reduce((max, value) => (value > max ? value : max), 0);
+                // المقاس بيتحدد من أوسع سطر كلمات؛ سطور بانر السورة والبسملة
+                // مش كلام فمش بتحدد المقاس (كانت بتصغّر الخط على الصفحات القصيرة).
+                const widest = natural.reduce((max, value, index) => (isText[index] && value > max ? value : max), 0);
                 if (!widest) return;
                 const zoom = [0.94, 1, 1.07, 1.14][clampStep];
                 let size = 40 * (available / widest) * zoom;
@@ -229,22 +236,44 @@ export function MushafView({ page, onPage }: { page: number; onPage: (page: numb
                     }
                 }
 
+                // الكلمات بتتوزّع على عرض السطر (زي صفحة المصحف)، والسطر القصير
+                // بيتوسّط بدل ما يتفرّق أو يفضل مزحوق ناحية اليمين بفراغ شمال.
+                const factor = size / 40;
                 for (let index = 0; index < rows.length; index += 1) {
                     const items = rows[index].children.length;
                     if (items < 2) continue;
-                    const rowNatural = natural[index];
+                    const rowNatural = natural[index] * factor;
                     const width = rowWidth[index];
                     if (!rowNatural || !width) continue;
-                    const gaps = items - 1;
-                    let gap = Math.min(size * 0.3, Math.max(0, (width - rowNatural) / gaps));
-                    const total = rowNatural + gap * gaps;
-                    let scale = width / total;
-                    if (scale > 1.2) {
-                        gap = 0;
-                        scale = 1;
+
+                    if (rowNatural > width * 1.005) {
+                        // السطر أوسع من المتاح: ضغط بسيط بدل القص.
+                        rows[index].style.gap = '0px';
+                        rows[index].style.justifyContent = 'flex-start';
+                        rows[index].style.transform = `scaleX(${(width / rowNatural).toFixed(4)})`;
+                        continue;
                     }
-                    rows[index].style.gap = `${gap.toFixed(2)}px`;
-                    rows[index].style.transform = scale > 1.001 ? `scaleX(${scale.toFixed(4)})` : 'none';
+                    rows[index].style.transform = 'none';
+                    if (!isText[index]) {
+                        rows[index].style.gap = '0px';
+                        continue;
+                    }
+                    const gaps = items - 1;
+                    const needed = (width - rowNatural) / gaps;
+                    if (needed <= size * 0.55) {
+                        rows[index].style.gap = `${needed.toFixed(2)}px`;
+                        rows[index].style.justifyContent = 'flex-start';
+                    } else {
+                        // فرق كبير (آخر آية في السورة): تتوسّط كلمة بكلمة طبيعية.
+                        rows[index].style.gap = `${(size * 0.08).toFixed(2)}px`;
+                        rows[index].style.justifyContent = 'center';
+                    }
+                }
+
+                // لو الأسطر أقل من ارتفاع الصفحة، تتوزّع على الطول بدل فراغ تحت.
+                if (availableHeight > 0) {
+                    const used = el.scrollHeight;
+                    el.style.justifyContent = used < availableHeight - 8 ? 'space-between' : 'flex-start';
                 }
             } finally {
                 busy = false;

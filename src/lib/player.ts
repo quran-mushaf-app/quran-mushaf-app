@@ -197,6 +197,7 @@ export async function play(surah: number, ayah: number) {
         setMediaSession(surah, ayah);
         void prefetch(surah, ayah + 1);
         void prefetch(surah, ayah + 2);
+        void prefetch(surah, ayah + 3);
     } catch {
         if (mine !== token) return;
         emit({ status: 'error', message: 'تعذّر تحميل الصوت. تحقّق من اتصال الإنترنت.' });
@@ -214,6 +215,8 @@ async function prefetch(surah: number, ayah: number) {
 }
 
 let single = false;
+// انتظار ١.٥ ثانية بعد أول آية بس في كل جلسة تشغيل، وبعدها الآيات ورا بعضها.
+let firstAyahPause = true;
 
 export function playSingle(surah: number, ayah: number) {
     single = true;
@@ -222,6 +225,7 @@ export function playSingle(surah: number, ayah: number) {
 
 export function playFrom(surah: number, ayah: number) {
     single = false;
+    firstAyahPause = true;
     void play(surah, ayah);
 }
 
@@ -241,6 +245,10 @@ async function onEnded() {
     }
     const s = surahOf(surah);
     if (s && ayah < s.count) {
+        if (firstAyahPause) {
+            firstAyahPause = false;
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+        }
         await play(surah, ayah + 1);
         return;
     }
